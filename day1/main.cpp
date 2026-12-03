@@ -1,23 +1,17 @@
-#include <fstream>
 #include <algorithm>
+#include <fstream>
 #include <iostream>
 #include <unordered_map>
 #include <vector>
 
 using Entry = std::pair<int, int>;
-using Comparator = bool (*)(Entry const&, Entry const&);
 
-bool cmp_asc(Entry const& a, Entry const& b)
-{
-  return a.second < b.second;
-}
-
-bool cmp_desc(Entry const& a, Entry const& b)
+bool cmp(Entry const& a, Entry const& b)
 {
   return a.second > b.second;
 }
 
-std::vector<Entry> sort(std::unordered_map<int, int> const& M, Comparator cmp)
+std::vector<Entry> sort(std::unordered_map<int, int> const& M)
 {
   std::vector<Entry> A;
 
@@ -54,7 +48,7 @@ int main()
     containers[a]++;
   }
 
-  auto sorted = sort(containers, cmp_desc);
+  auto sorted = sort(containers);
   uint sorted_size = sorted.size();
 
   std::cout << "Part One: " << multiply_range(sorted, 0, 2) << std::endl;
