@@ -1,6 +1,5 @@
 #include <fstream>
 #include <iostream>
-#include <vector>
 
 bool is_instruction_valid(std::string const &barcode, std::size_t p)
 {
@@ -33,19 +32,16 @@ int main()
   std::ifstream infile("input.txt");
 
   std::string line;
-  std::vector<std::string> barcodes;
+  std::size_t instructions{0};
+  std::string long_barcode{};
   while (std::getline(infile, line))
   {
-    barcodes.push_back(line);
-  }
-
-  std::size_t instructions{0};
-  for (auto const &barcode : barcodes)
-  {
-    instructions += find_instruction(barcode);
+    instructions += find_instruction(line);
+    long_barcode.append(line);
   }
 
   std::cout << "Part One: " << instructions << std::endl;
+  std::cout << "Part Two: " << find_instruction(long_barcode) << std::endl;
 
   return 0;
 }
