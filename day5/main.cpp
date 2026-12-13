@@ -51,28 +51,35 @@ std::size_t to_octal(std::size_t number)
 
 std::size_t process_button(std::size_t number, button btn)
 {
+  std::size_t new_value{number};
   switch (btn.type)
   {
   case button_type::APPEND:
-    return number * 10 + btn.a;
+    new_value = number * 10 + btn.a;
+    break;
   case button_type::MULTIPLY:
-    return number * btn.a;
+    new_value = number * btn.a;
+    break;
   case button_type::DIVIDE:
-    return number / btn.a;
+    new_value = number / btn.a;
+    break;
   case button_type::REPLACE:
   {
     auto str = std::to_string(number);
     std::replace(str.begin(), str.end(), (char)('0' + btn.a), (char)('0' + btn.b));
-    return (std::size_t)std::stoull(str);
+    new_value = (std::size_t)std::stoull(str);
+    break;
   }
   case button_type::OCT:
-    return to_octal(number);
+    new_value = to_octal(number);
+    break;
   case button_type::BKSP:
   {
-    return number / 10;
+    new_value = number / 10;
+    break;
   }
   }
-  return number;
+  return new_value > 9999 ? number : new_value;
 }
 
 int main()
@@ -119,6 +126,36 @@ int main()
   }
 
   std::cout << "Part One: " << sum << std::endl;
+
+  std::vector<bool> seen(10000, false);
+  std::vector<std::size_t> worklist;
+  seen[0] = true;
+  worklist.push_back(0);
+
+  while (!worklist.empty())
+  {
+    auto n = worklist.back();
+    worklist.pop_back();
+
+    for (auto const &btn : buttons)
+    {
+      auto m = process_button(n, btn);
+      if (!seen[m])
+      {
+        seen[m] = true;
+        worklist.push_back(m);
+      }
+    }
+  }
+
+  std::size_t sum_two{0};
+  for (std::size_t i = 0; i < 10000; ++i)
+  {
+    if (seen[i])
+      sum_two += i;
+  }
+
+  std::cout << "Part Two: " << sum_two << std::endl;
 
   return 0;
 }
