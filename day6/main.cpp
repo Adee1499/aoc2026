@@ -6,7 +6,14 @@
 #include <queue>
 #include <set>
 #include <sstream>
-#include <vector>
+
+struct Light
+{
+  int x, y;
+};
+
+constexpr Light target1{47, 30}, target2{29, 59}, target3{56, 35};
+constexpr std::size_t query_id = 2026;
 
 std::map<std::size_t, std::size_t> distances_from(std::map<std::size_t, std::set<std::size_t>> const &lights,
                                                   std::size_t start)
@@ -34,6 +41,31 @@ std::map<std::size_t, std::size_t> distances_from(std::map<std::size_t, std::set
   return distance_map;
 }
 
+Light orient(std::size_t k, Light l, int n)
+{
+  switch (k)
+  {
+  case 0:
+    return {l.x, l.y};
+  case 1:
+    return {l.y, n - 1 - l.x};
+  case 2:
+    return {n - 1 - l.x, n - 1 - l.y};
+  case 3:
+    return {n - 1 - l.y, l.x};
+  case 4:
+    return {l.x, n - 1 - l.y};
+  case 5:
+    return {n - 1 - l.y, n - 1 - l.x};
+  case 6:
+    return {n - 1 - l.x, l.y};
+  case 7:
+    return {l.y, l.x};
+  default:
+    return l;
+  }
+}
+
 int main()
 {
   std::ifstream infile("input.txt");
@@ -54,57 +86,52 @@ int main()
     }
   }
 
-  std::vector<std::size_t> corners{};
+  std::set<std::size_t> corners{};
   for (auto const &l : lights)
   {
     if (l.second.size() == 2)
     {
-      corners.push_back(l.first);
+      corners.insert(l.first);
     }
   }
-  std::size_t n = std::sqrt(lights.size());
-  auto distance_map_c1 = distances_from(lights, corners[0]);
-  auto distance_map_c2 = distances_from(lights, corners[1]);
+  int n = static_cast<int>(std::sqrt(lights.size()));
+  std::size_t first_corner{*corners.begin()};
+  auto distance_map_c1 = distances_from(lights, first_corner);
 
-  std::set<std::size_t> candidates;
+  std::size_t adjacent_corner{0};
+  for (auto c : corners)
+  {
+    if (distance_map_c1.at(c) == n - 1)
+    {
+      adjacent_corner = c;
+      break;
+    }
+  }
+
+  auto distance_map_c2 = distances_from(lights, adjacent_corner);
+
+  std::map<std::size_t, Light> local_coords;
   for (auto const &l : distance_map_c1)
   {
-    if (l.second == n - 1 && l.first != corners[2] && l.first != corners[3])
-      candidates.insert(l.first);
-  }
-  for (auto const &l : distance_map_c2)
-  {
-    if (l.second == n - 1 && l.first != corners[2] && l.first != corners[3])
-    {
-      auto p = candidates.insert(l.first);
-      if (!p.second)
-        std::cout << "Part One: " << l.first << std::endl;
-    }
+    int x = (l.second + distance_map_c2[l.first] - (n - 1)) / 2;
+    int y = (l.second - distance_map_c2[l.first] + (n - 1)) / 2;
+    local_coords[l.first] = {x, y};
+    if (x == (n - 1) / 2 && y == (n - 1) / 2)
+      std::cout << "Part One: " << l.first << std::endl;
   }
 
-  // Part Two
-  // Trilateration from ID 1, 2, 3 until point 2026
-  // 1 - 47,30
-  // 2 - 29,59
-  // 3 - 56,35
-  auto distance_map_2026 = distances_from(lights, 2026);
-  std::size_t distance_to_1 = distance_map_2026[1];
-  std::size_t distance_to_2 = distance_map_2026[2];
-  std::size_t distance_to_3 = distance_map_2026[3];
-
-  std::cout << "Distance to 1: " << distance_to_1 << "\n";
-  std::cout << "Distance to 2: " << distance_to_2 << "\n";
-  std::cout << "Distance to 3: " << distance_to_3 << "\n";
-
-  for (std::size_t x = 0; x < 100; ++x)
+  for (std::size_t k = 0; k <= 7; ++k)
   {
-    for (std::size_t y = 0; y < 100; ++y)
+    Light l1 = orient(k, local_coords[1], n);
+    int shift_x = target1.x - l1.x;
+    int shift_y = target1.y - l1.y;
+    auto l2 = orient(k, local_coords[2], n);
+    auto l3 = orient(k, local_coords[3], n);
+    if (l2.x + shift_x == target2.x && l2.y + shift_y == target2.y && l3.x + shift_x == target3.x &&
+        l3.y + shift_y == target3.y)
     {
-      std::size_t dist_1 = std::abs((int)x - 47) + std::abs((int)y - 30);
-      std::size_t dist_2 = std::abs((int)x - 29) + std::abs((int)y - 59);
-      std::size_t dist_3 = std::abs((int)x - 56) + std::abs((int)y - 35);
-      if (dist_1 == distance_to_1 && dist_2 == distance_to_2 && dist_3 == distance_to_3)
-        std::cout << "Part Two: " << x << "," << y << "\n";
+      auto l2026 = orient(k, local_coords[query_id], n);
+      std::cout << "Part Two: x=" << l2026.x + shift_x << ",y=" << l2026.y + shift_y << "\n";
     }
   }
 
